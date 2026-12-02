@@ -1,4 +1,5 @@
 import logging
+import socket
 import ssl
 import sys
 from logging import Formatter, LogRecord, StreamHandler, getLogger
@@ -179,9 +180,13 @@ def create_celery() -> Celery:
         # dead socket so the connection is recycled instead of blocking indefinitely.
         broker_transport_options={
             "socket_keepalive": True,
-            # Linux TCP socket-option ints: 4=TCP_KEEPIDLE (60s idle before probing),
-            # 5=TCP_KEEPINTVL (10s between probes), 6=TCP_KEEPCNT (3 failed probes -> drop).
-            "socket_keepalive_options": {4: 60, 5: 10, 6: 3},
+            # 60s idle before probing, 10s between probes, 3 failed probes -> drop. Named
+            # constants, not Linux ints: macOS calls the idle option TCP_KEEPALIVE and numbers all three differently.
+            "socket_keepalive_options": {
+                getattr(socket, "TCP_KEEPIDLE", None) or socket.TCP_KEEPALIVE: 60,
+                socket.TCP_KEEPINTVL: 10,
+                socket.TCP_KEEPCNT: 3,
+            },
             # redis-py periodic health check: PING idle pooled connections so a dead one is
             # replaced rather than handed to the next publish/consume.
             "health_check_interval": 30,
