@@ -27,7 +27,8 @@ from app.utils.structured_logging import get_logger
 logger = get_logger(__name__)
 
 _PREFIX = "linked_sync"
-# Garmin backfill holds its lock across tasks with no renewer; gc_stuck_backfills recovers it.
+# Garmin backfill holds its lock across tasks with no renewer; it is released when the backfill ends or stops,
+# and the TTL frees it if the chain is lost.
 _BACKFILL_TTL = 4 * 60 * 60
 
 # Atomically delete a key only if its current value matches ARGV[1].
